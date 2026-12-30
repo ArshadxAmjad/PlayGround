@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#080b12">
+  <title>IRON//TITAN — Kaiju Protocol</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game"></canvas>
+    <div class="vignette"></div>
+    <div class="scanlines"></div>
+    <div class="ultimate-flash"></div>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">I</span><span>IRON<span class="brand-slash">//</span>TITAN</span><small>DEFENSE NETWORK</small></div>
+      <div class="mission"><span class="live-dot"></span><span>SECTOR 07&nbsp; / &nbsp;NEW HONG KONG</span><b>•</b><span class="mission-sub">KAIJU BREACH</span></div>
+      <div class="top-right"><span class="wave-label">THREAT</span><strong id="wave-readout">01</strong><span class="top-divider"></span><span class="clock-icon">◷</span><span id="timer">00:00</span></div>
+    </header>
+    <section class="combat-hud" aria-label="Combat status">
+      <div class="player-panel">
+        <div class="panel-title"><span>UNIT 01</span><span class="sys-online">● SYSTEMS ONLINE</span></div>
+        <div class="name-row"><strong>AEGIS</strong><span class="model">MK-IV // SENTINEL</span></div>
+        <div class="meter health-meter"><div class="meter-label"><span>ARMOR INTEGRITY</span><b id="player-health-text">100%</b></div><div class="meter-track"><i id="player-health"></i></div></div>
+        <div class="meter shield-meter"><div class="meter-label"><span>AEGIS CHARGE</span><b id="shield-text">0%</b></div><div class="meter-track"><i id="shield-bar"></i></div></div>
+      </div>
+      <div class="center-alert" id="alert"><span class="alert-line"></span><strong id="alert-text">HOSTILE DETECTED</strong><span class="alert-line"></span></div>
+      <div class="enemy-panel">
+        <div class="panel-title"><span>UNKNOWN ENTITY</span><span class="enemy-state" id="enemy-state">AGGRESSIVE</span></div>
+        <div class="name-row enemy-name"><strong id="enemy-name">VOIDSTALKER</strong><span class="model">CLASS IV // XENOMORPH</span></div>
+        <div class="meter enemy-meter"><div class="meter-label"><span>THREAT LEVEL</span><b id="enemy-health-text">100%</b></div><div class="meter-track"><i id="enemy-health"></i></div></div>
+      </div>
+    </section>
+    <div class="combat-readout" id="combat-readout"><span class="crosshair">✳</span><span id="combat-message">TARGET ACQUIRED</span></div>
+    <aside class="objective"><span class="objective-icon">⌖</span><div><small>DIRECTIVE 01</small><b>NEUTRALIZE THE BREACH</b></div><span class="objective-dot"></span></aside>
+    <div class="bottom-bar">
+      <div class="combat-hint"><kbd>A</kbd><kbd>D</kbd><span>MOVE</span><i></i><kbd>SPACE</kbd><span>PUNCH</span><i></i><kbd>K</kbd><span>KICK</span><i></i><kbd>SHIFT</kbd><span>AEGIS</span><i></i><kbd>E</kbd><span>OVERDRIVE</span></div>
+      <div class="status-right"><span class="status-signal">▰▰▰</span> UPLINK STABLE <span class="status-sep">/</span> <span id="city-status">CITY DAMAGE 04%</span></div>
+    </div>
+    <nav class="touch-controls" aria-label="Touch controls">
+      <div class="touch-movement"><button data-key="a" aria-label="Move left">◀</button><button data-key="d" aria-label="Move right">▶</button></div>
+      <div class="touch-actions"><button data-key="shift" class="shield-btn">AEGIS</button><button data-key="space">PUNCH</button><button data-key="k">KICK</button><button data-key="e" class="ultimate-btn">OVERDRIVE</button></div>
+    </nav>
+    <section class="overlay" id="intro">
+      <div class="intro-card">
+        <div class="eyebrow"><span></span> DEFENSE NETWORK // EMERGENCY BROADCAST</div>
+        <div class="title-lockup"><h1>IRON<span>//</span><br>TITAN</h1><div class="title-side">KAIJU<br><b>PROTOCOL</b><i>VOL. 01</i></div></div>
+        <p class="intro-copy">The breach is open. <b>New Hong Kong is falling.</b><br>Be the wall between this city and extinction.</p>
+        <div class="briefing"><span class="briefing-icon">!</span><div><b>THREAT SIGNATURE DETECTED</b><small>CLASS IV ENTITY · EST. HEIGHT 91 M · HOSTILE</small></div><span class="briefing-live"><i></i> LIVE</span></div>
+        <button class="deploy" id="start-button"><span>DEPLOY AEGIS</span><b>↗</b></button>
+        <div class="intro-foot"><span>WASD / ARROWS TO MOVE</span><span>SPACE PUNCH · K KICK</span><span>HOLD SHIFT TO DEFEND</span></div>
+        <div class="intro-foot mobile-foot">TOUCH CONTROLS AVAILABLE IN BATTLE</div>
+      </div>
+      <div class="intro-version">AEGIS INDUSTRIES <span>×</span> 2049</div>
+    </section>
+    <section class="overlay result-overlay hidden" id="result">
+      <div class="result-card"><span class="eyebrow">MISSION DEBRIEF // SECTOR 07</span><h2 id="result-title">SECTOR<br><em>SECURED</em></h2><p id="result-copy">The breach has been contained.</p><div class="result-stats"><span>ELAPSED <b id="result-time">00:00</b></span><span>CITY INTEGRITY <b id="result-integrity">96%</b></span></div><button class="deploy" id="restart-button"><span>DEPLOY AGAIN</span><b>↗</b></button></div>
+    </section>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
