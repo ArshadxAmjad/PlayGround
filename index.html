@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Ultraman: Star Clash</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#050816; font-family:Impact, Haettenschweiler, 'Arial Black', sans-serif; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+    #hud { position:absolute; inset:0; pointer-events:none; padding:18px 24px; }
+    .bars { display:flex; justify-content:space-between; align-items:flex-start; }
+    .fighter { width:min(38%, 430px); }
+    .fighter.right { text-align:right; }
+    .name { color:white; font-size:clamp(16px,2vw,28px); letter-spacing:3px; text-shadow:0 3px 0 #13244b, 0 0 12px #79bfff; }
+    .health { height:18px; margin-top:8px; border:3px solid #fff; background:#111a38; transform:skewX(-15deg); box-shadow:0 3px 12px #000; overflow:hidden; }
+    .health.right { transform:skewX(15deg); }
+    .fill { height:100%; width:100%; background:linear-gradient(90deg,#ffb12b,#fff24a); transition:width .18s; }
+    .right .fill { float:right; background:linear-gradient(90deg,#fff24a,#ff5a61); }
+    .energy { width:64%; height:7px; margin-top:7px; border:1px solid #9eeaff; background:#0b1530; }
+    .right .energy { margin-left:auto; }
+    .energy i { display:block; height:100%; width:100%; background:#53e9ff; box-shadow:0 0 10px #53e9ff; }
+    #timer { position:absolute; left:50%; top:18px; transform:translateX(-50%); width:84px; height:84px; border-radius:50%; border:5px solid white; background:radial-gradient(circle,#19356e 20%,#091b43 70%); display:grid; place-items:center; color:white; font-size:46px; box-shadow:0 0 20px #4d91ff, inset 0 0 12px #65bcff; }
+    #roundText { position:absolute; top:112px; left:50%; transform:translateX(-50%); color:#fff; font-size:17px; letter-spacing:5px; text-shadow:0 2px 8px #4aafff; }
+    #controls { position:absolute; inset:auto 0 18px; display:flex; justify-content:space-between; padding:0 22px; pointer-events:none; }
+    .group { display:flex; gap:9px; align-items:flex-end; pointer-events:auto; }
+    .btn { width:64px; height:64px; border:2px solid rgba(255,255,255,.75); border-radius:50%; color:white; background:rgba(8,24,62,.78); box-shadow:0 5px 16px rgba(0,0,0,.55), inset 0 0 12px rgba(100,170,255,.25); display:grid; place-items:center; font-size:25px; user-select:none; touch-action:none; }
+    .btn.action { width:74px; height:74px; background:rgba(191,35,50,.82); border-color:#ffadb3; font-size:16px; }
+    .btn.small { width:56px; height:56px; font-size:16px; }
+    #overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(3,8,26,.18); text-align:center; opacity:0; pointer-events:none; transition:.25s; }
+    #overlay.show { opacity:1; pointer-events:auto; }
+    #overlay h1 { margin:0; color:white; font-size:clamp(44px,9vw,110px); letter-spacing:8px; text-shadow:0 8px 0 #b5152b, 0 0 28px #66baff; }
+    #overlay p { color:#dbeeff; letter-spacing:3px; font-size:clamp(14px,2vw,21px); }
+    #overlay button { margin-top:18px; border:3px solid white; border-radius:999px; padding:14px 32px; background:#156ac9; color:white; font:24px Impact,sans-serif; letter-spacing:3px; box-shadow:0 8px 24px #000; }
+    @media (max-width:700px) { #hud{padding:10px 10px}.health{height:14px}.fighter{width:39%}.name{font-size:13px}.btn{width:52px;height:52px}.btn.action{width:61px;height:61px}.btn.small{width:48px;height:48px}#controls{padding:0 8px;bottom:10px}.group{gap:5px}#timer{width:58px;height:58px;font-size:31px;border-width:3px}#roundText{top:74px}.energy{height:5px} }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="bars">
+      <div class="fighter"><div class="name">ULTRAMAN</div><div class="health"><div id="pHealth" class="fill"></div></div><div class="energy"><i id="pEnergy"></i></div></div>
+      <div class="fighter right"><div class="name">ZEGARON</div><div class="health right"><div id="eHealth" class="fill"></div></div><div class="energy"><i id="eEnergy"></i></div></div>
+    </div>
+    <div id="timer">60</div><div id="roundText">ROUND 1</div>
+  </div>
+  <div id="controls">
+    <div class="group">
+      <div class="btn" data-key="left">◀</div><div class="btn" data-key="right">▶</div>
+      <div class="btn small" data-key="jump">▲</div>
+    </div>
+    <div class="group">
+      <div class="btn small" data-key="block">BLK</div><div class="btn action" data-key="beam">BEAM</div><div class="btn action" data-key="attack">HIT</div>
+    </div>
+  </div>
+  <div id="overlay"><h1 id="overlayTitle">K.O.</h1><p id="overlaySub">ULTRAMAN WINS</p><button id="again">REMATCH</button></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,ground;
+function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ground=H*.78;}addEventListener('resize',resize);resize();
+const keys={}, stars=[]; for(let i=0;i<100;i++)stars.push({x:Math.random(),y:Math.random()*0.55,s:Math.random()*1.8+.3});
+const player={x:.28,y:0,vx:0,vy:0,face:1,hp:100,energy:100,attack:0,block:false,hit:0,beam:0};
+const enemy={x:.72,y:0,vx:0,vy:0,face:-1,hp:100,energy:100,attack:0,block:false,hit:0,beam:0};
+let running=true, timeLeft=60, last=performance.now(), clock=0, particles=[];
+function X(v){return v*W} function Y(v){return v*H}
+function groundY(f){return ground-(f.y||0)*H*.34}
+function rects(a){let x=X(a.x), y=groundY(a)-H*.22, w=W*.055;return {x:x-w/2,y:y,w,h:H*.22}}
+addEventListener('keydown',e=>{keys[e.key.toLowerCode?.()||e.key.toLowerCase()] = true;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()] = false);
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const down=e=>{e.preventEvent?.();keys[k]=true};const up=()=>keys[k]=false;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true});b.addEventListener('pointerup',()=>keys[k]=false);b.addEventListener('pointercancel',()=>keys[k]=false);});
+keys.jump=false;
+function keyAttack(){return keys.attack||keys[' ']||keys['x'];}
+function burst(x,y,color,n=12){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random-.5)*600,vy:(Math.random-.5)*600,life:1,color,size:Math.random*8+3})}
+function collide(a,b,damage){let ra=rects(a),rb=rects(b);if(ra.x+a.face*H*.11<rb.x+rb.w&&ra.x+a.face*H*.11>rb.x||Math.abs(a.x-b.x)<.09){return true}return false}
+function update(dt){
+  if(!running)return;
+  clock+=dt; timeLeft=Math.max(0,60-Math.floor(clock));document.getElementById('timer').textContent=timeLeft;
+  // player input
+  const speed=.22; if(keys.left){player.vx=-speed;player.face=-1}else if(keys.right){player.vx=speed;player.face=1}else player.vx*=.82;
+  if((keys.jump||keys['arrowup']||keys['w'])&&player.y<=.001){player.vy=1.05;}
+  player.block=!!keys.block;
+  if(keyAttack()&&player.attack<=0&&!player.block){player.attack=.32; const reach=Math.abs(player.x-enemy.x)<.105;if(reach){damage(enemy,9,player);}}
+  if(keys.beam&&player.energy>=20&&player.beam<=0&&!player.block){player.beam=.45;player.energy-=20;enemy.hp-=13*Math.abs(player.x-enemy.x)<.38?1:0;if(Math.abs(player.x-enemy.x)<.38)damage(enemy,13,player,true);}
+  // enemy AI
+  let ed=player.x-enemy.x; enemy.face=ed>0?1:-1;
+  const dist=Math.abs(ed); if(dist>.115){enemy.vx=Math.sign(ed)*(.11+Math.sin(clock*1.7)*.018)}else{enemy.vx*=.7;if(Math.random()<.018&&enemy.attack<=0&&!enemy.block)enemy.attack=.38; if(Math.random()<.006)enemy.block=true;if(Math.random()<.012)enemy.block=false;}
+  if(dist>.08&&Math.random()<.002&&enemy.energy>15){enemy.beam=.45;enemy.energy-=15;if(dist<.35)damage(player,10,enemy,true)}
+  if(enemy.attack>0&&enemy.attack<.24&&dist<.105&&enemy.attack>.12)damage(player,7,enemy);
+  // physics
+  [player,enemy].forEach(f=>{f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy-=1.8*dt;if(f.y<0){f.y=0;f.vy=0}f.x=Math.max(.08,Math.min(.92,f.x));f.attack=Math.max(0,f.attack-dt);f.beam=Math.max(0,f.beam-dt);f.hit=Math.max(0,f.hit-dt);f.energy=Math.min(100,f.energy+dt*5);});
+  // prevent overlap
+  if(Math.abs(player.x-enemy.x)<.07){let push=(player.x<enemy.x?-1:1)*.035;player.x+=push*.5;enemy.x-=push*.5}
+  document.getElementById('pHealth').style.width=player.hp+'%';document.getElementById('eHealth').style.width=enemy.hp+'%';document.getElementById('pEnergy').style.width=player.energy+'%';document.getElementById('eEnergy').style.width=enemy.energy+'%';
+  if(player.hp<=0||enemy.hp<=0||timeLeft<=0)finish(player.hp>=enemy.hp?'ULTRAMAN WINS':'ZEGARON WINS');
+}
+function damage(t,n,from,beam=false){if(t.hit>.04)return;if(t.block&&Math.abs(t.face-(from.x>t.x?-1:1))<.1)n*=.25;t.hp=Math.max(0,t.hp-n);t.hit=.28;let x=X(t.x),y=groundY(t)-H*.12;burst(x,y,beam?'#75efff':'#ffe24d',beam?18:10);from.energy=Math.min(100,from.energy+n*2);}
+function finish(msg){running=false;document.getElementById('overlayTitle').textContent=msg.includes('ULTRA')?'K.O.':'DEFEAT';document.getElementById('overlaySub').textContent=msg;document.getElementById('overlay').classList.add('show');}
+document.getElementById('again').onclick=()=>{player.hp=enemy.hp=100;player.energy=enemy.energy=100;player.x=.28;enemy.x=.72;player.y=enemy.y=0;clock=0;running=true;document.getElementById('overlay').classList.remove('show')};
+function draw(){
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#071a55');sky.addColorStop(.55,'#174d89');sky.addColorStop(.76,'#e9a37e');sky.addColorStop(1,'#7f435e');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  stars.forEach(s=>{ctx.globalAlpha=.35+Math.sin(clock*2+s.s)*.3;ctx.fillStyle='#fff';ctx.fillRect(s.x*W,s.y*H,s.s*devicePixelRatio,s.s*devicePixelRatio)});ctx.globalAlpha=1;
+  // moon / planet
+  let moon=ctx.createRadialGradient(W*.84,H*.18,10,W*.84,H*.18,H*.08);moon.addColorStop(0,'#fff');moon.addColorStop(.7,'#ffded1');moon.addColorStop(1,'rgba(255,220,200,.05)');ctx.fillStyle=moon;ctx.beginPath();ctx.arc(W*.84,H*.18,H*.065,0,Math.PI*2);ctx.fill();
+  // distant city/ruins
+  ctx.fillStyle='#1a3154';ctx.fillRect(0,H*.66,W,H*.12);for(let i=0;i<14;i++){let x=i*W/13;ctx.fillRect(x,H*(.58+((i%3)*.03)),W*.035,H*.2);ctx.fillRect(x+W*.012,H*.54+(i%2)*.04,W*.015,H*.06)}
+  // ground
+  let g=ctx.createLinearGradient(0,ground,0,H);g.addColorStop(0,'#9a7b67');g.addColorStop(1,'#17213e');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,ground);ctx.quadraticCurveTo(W*.5,ground-H*.025,W,ground);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();ctx.strokeStyle='rgba(255,220,170,.25)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,ground);ctx.lineTo(W,ground);ctx.stroke();
+  drawFighter(player,true);drawFighter(enemy,false);
+  particles.forEach(p=>{p.x+=p.vx*1/60;p.y+=p.vy*1/60;p.vy+=500/60;p.life-=.025;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)});ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0);
+  requestAnimationFrame(loop);
+}
+function drawFighter(f,isPlayer){
+  let x=X(f.x), base=groundY(f), scale=W/innerWidth*.9, s=Math.min(innerWidth/900,innerHeight/650)*.9+.18;
+  ctx.save();ctx.translate(x,base);ctx.scale(f.face*s,s); if(f.hit>0)ctx.rotate(Math.sin(f.hit*60)*.08);
+  ctx.shadowBlur=f.beam>0?25:0;ctx.shadowColor=isPlayer?'#65dfff':'#ff7e73';
+  // legs
+  ctx.fillStyle=isPlayer?'#d9e6ef':'#8c2d42';ctx.beginPath();ctx.moveTo(-20,0);ctx.lineTo(-10,-55);ctx.lineTo(5,-55);ctx.lineTo(14,0);ctx.fill();ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-2,-55);ctx.lineTo(12,-55);ctx.lineTo(28,0);ctx.fill();
+  // boots
+  ctx.fillStyle=isPlayer?'#bf2438':'#6a1d32';ctx.fillRect(-28,-6,42,13);ctx.fillRect(10,-6,40,13);
+  // body
+  ctx.fillStyle=isPlayer?'#e9eff2':'#b8c1b9';ctx.beginPath();ctx.moveTo(-25,-55);ctx.quadraticCurveTo(-35,-125,-18,-145);ctx.quadraticCurveTo(0,-155,18,-145);ctx.quadraticCurveTo(35,-125,25,-55);ctx.fill();
+  // armor/stripes
+  ctx.fillStyle=isPlayer?'#b51f32':'#7e2138';ctx.beginPath();ctx.moveTo(-26,-78);ctx.lineTo(26,-78);ctx.lineTo(20,-95);ctx.lineTo(-20,-95);ctx.fill();ctx.fillRect(-5,-145,10,65);
+  // head
+  ctx.fillStyle=isPlayer?'#ecf3f3':'#acb4ad';ctx.beginPath();ctx.moveTo(-18,-145);ctx.quadraticCurveTo(-11,-174,0,-178);ctx.quadraticCurveTo(16,-172,20,-145);ctx.quadraticCurveTo(8,-132,-8,-137);ctx.fill();
+  // eyes/ears
+  ctx.fillStyle=isPlayer?'#9fc8ff':'#ffcf4a';ctx.beginPath();ctx.moveTo(1,-160);ctx.lineTo(31,-151);ctx.lineTo(8,-147);ctx.fill();ctx.beginPath();ctx.moveTo(-1,-160);ctx.lineTo(-31,-151);ctx.lineTo(-8,-147);ctx.fill();
+  // arms
+  ctx.save();ctx.translate(-23,-125);ctx.rotate(f.attack>0?-1.0:-.15);ctx.fillStyle=isPlayer?'#e7edf0':'#b1bab3';ctx.fillRect(-10,-8,58,16);ctx.restore();ctx.save();ctx.translate(23,-125);ctx.rotate(f.attack>0?1.0:.15);ctx.fillRect(-48,-8,58,16);ctx.restore();
+  // hand/beam
+  if(f.beam>0){ctx.fillStyle='#dffcff';ctx.shadowColor='#5eeaff';ctx.shadowBlur=30;ctx.beginPath();ctx.ellipse(65,-122,55,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(90,230,255,.55)';ctx.beginPath();ctx.ellipse(105,-122,70,20,0,0,Math.PI*2);ctx.fill();}
+  ctx.restore();
+}
+function loop(now){let dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw()}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
